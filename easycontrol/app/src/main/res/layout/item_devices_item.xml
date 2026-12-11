@@ -19,19 +19,40 @@
     android:src="@drawable/wifi_checking_connection"
     android:tint="@color/onCardBackground" />
 
-  <TextView
-    android:id="@+id/device_name"
+  <LinearLayout
     android:layout_width="0dp"
     android:layout_height="wrap_content"
     android:layout_marginStart="12dp"
     android:layout_marginEnd="10dp"
     android:layout_weight="1"
-    android:includeFontPadding="false"
-    android:maxLines="1"
-    android:text="设备1"
-    android:textColor="@color/onCardBackground"
-    android:textSize="@dimen/largeFont"
-    tools:ignore="HardcodedText" />
+    android:orientation="vertical">
+
+    <TextView
+      android:id="@+id/device_name"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:includeFontPadding="false"
+      android:maxLines="1"
+      android:text="设备1"
+      android:textColor="@color/onCardBackground"
+      android:textSize="@dimen/largeFont"
+      tools:ignore="HardcodedText" />
+
+    <TextView
+      android:id="@+id/device_address"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="2dp"
+      android:ellipsize="middle"
+      android:includeFontPadding="false"
+      android:maxLines="1"
+      android:textColor="@color/onCardBackgroundSecond"
+      android:textSize="@dimen/smallFont"
+      android:visibility="gone"
+      tools:ignore="HardcodedText"
+      tools:text="192.168.1.5:5555" />
+
+  </LinearLayout>
 
   <ImageView
     android:id="@+id/device_expand"

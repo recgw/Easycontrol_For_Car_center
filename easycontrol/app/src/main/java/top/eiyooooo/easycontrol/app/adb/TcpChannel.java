@@ -8,16 +8,30 @@ import java.net.Socket;
 import java.nio.ByteBuffer;
 
 public class TcpChannel implements AdbChannel {
+  // 建立TCP连接的超时
+  private static final int CONNECT_TIMEOUT = 4000;
+  // 握手（CNXN/AUTH）阶段的读超时：手机待机或adbd卡住时不能无限阻塞，也不能过早判死
+  private static final int HANDSHAKE_TIMEOUT = 4000;
+
   private final Socket socket = new Socket();
   private final InputStream inputStream;
   private final OutputStream outputStream;
 
   public TcpChannel(String host, int port, boolean test) throws IOException {
     socket.setTcpNoDelay(true);
-    socket.connect(new InetSocketAddress(host, port), 5000);
-    if (test) socket.setSoTimeout(2200);
+    socket.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT);
+    // 握手阶段统一设置读超时，连接成功后由 Adb.connect 清除
+    socket.setSoTimeout(HANDSHAKE_TIMEOUT);
     inputStream = socket.getInputStream();
     outputStream = socket.getOutputStream();
+  }
+
+  // 调整读超时，0为无限等待
+  public void setSoTimeout(int timeout) {
+    try {
+      socket.setSoTimeout(timeout);
+    } catch (IOException ignored) {
+    }
   }
 
   @Override

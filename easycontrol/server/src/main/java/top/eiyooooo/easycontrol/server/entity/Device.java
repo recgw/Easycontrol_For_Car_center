@@ -164,13 +164,9 @@ public final class Device {
         }
 
         if (pointer == null) return;
-        if (Options.mirrorMode == 1) {
-            pointer.x = x * videoSize.first;
-            pointer.y = y * videoSize.second;
-        } else {
-            pointer.x = x * deviceSize.first;
-            pointer.y = y * deviceSize.second;
-        }
+        // 坐标始终按真实显示尺寸换算，镜像模式的虚拟显示只负责出画面，不参与输入
+        pointer.x = x * deviceSize.first;
+        pointer.y = y * deviceSize.second;
         int pointerCount = pointersState.update();
 
         if (action == MotionEvent.ACTION_UP) {
@@ -182,10 +178,8 @@ public final class Device {
                 action = MotionEvent.ACTION_POINTER_DOWN | (pointer.id << MotionEvent.ACTION_POINTER_INDEX_SHIFT);
         }
         MotionEvent event = MotionEvent.obtain(pointer.downTime, pointer.downTime + offsetTime, action, pointerCount, pointersState.pointerProperties, pointersState.pointerCoords, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
-        if (Options.mirrorMode == 1 && display2virtualDisplay.containsKey(displayId))
-            injectEvent(event, display2virtualDisplay.get(displayId));
-        else
-            injectEvent(event, displayId);
+        // 注入目标也必须是真实显示，注入到镜像虚拟显示会导致锁屏等系统窗口收不到事件
+        injectEvent(event, displayId);
     }
 
     public static void keyEvent(int keyCode, int meta, int displayIdToInject) {
@@ -198,7 +192,9 @@ public final class Device {
 
     private static void injectEvent(InputEvent inputEvent, int displayIdToInject) {
         try {
-            if (displayIdToInject != Display.DEFAULT_DISPLAY)
+            // 始终显式指定目标显示：默认值(-1)交由系统推断时，镜像模式下的虚拟显示可能抢走焦点，
+            // 导致事件被投递到没有输入窗口的虚拟显示而被丢弃
+            if (displayIdToInject >= 0)
                 InputManager.setDisplayId(inputEvent, displayIdToInject);
             InputManager.injectInputEvent(inputEvent, InputManager.INJECT_INPUT_EVENT_MODE_ASYNC);
         } catch (Exception e) {

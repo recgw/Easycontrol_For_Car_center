@@ -220,4 +220,23 @@
   <string name="start_display_mirroring">屏幕镜像</string>
   <string name="start_application_transfer">应用流转</string>
 
+  <!-- 中心服务器 -->
+  <string name="center_title">中心服务器</string>
+  <string name="center_address">中心地址</string>
+  <string name="center_address_hint">http://192.168.1.2:8866/api/</string>
+  <string name="center_name">用户名</string>
+  <string name="center_name_hint">字母或数字，同一账号的设备会互相可见</string>
+  <string name="center_password">密码</string>
+  <string name="center_password_hint">留空表示不修改</string>
+  <string name="center_adb_port">本机ADB端口</string>
+  <string name="center_adb_port_hint">留空表示不作为被控端上报</string>
+  <string name="center_hint">中心服务器用于自动发现在线的设备：配置后，同一用户名下的设备会自动出现在列表中，下线后自动隐藏。\n本机若需要被其他设备连接，请填写本机ADB端口（一般是5555），并确保已开启网络ADB调试。\n全部留空保存即关闭中心服务器，并清除已发现的中心设备。</string>
+  <string name="center_button">保存并检查</string>
+  <string name="center_config_error">配置有误，请检查填写内容</string>
+  <string name="center_check_success">中心服务器检查成功</string>
+  <string name="center_network_error">中心服务器响应异常（%1$d）</string>
+  <string name="set_other_center">中心服务器</string>
+  <string name="set_other_center_detail_off">未启用，点击配置</string>
+  <string name="set_other_center_detail_on">当前：%1$s</string>
+
 </resources>

@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
+import top.eiyooooo.easycontrol.app.databinding.ItemTextDetailBinding;
 import top.eiyooooo.easycontrol.app.entity.AppData;
 import top.eiyooooo.easycontrol.app.helper.PublicTools;
 import top.eiyooooo.easycontrol.app.databinding.ActivitySetBinding;
@@ -13,6 +14,8 @@ import top.eiyooooo.easycontrol.app.helper.ShortcutHelper;
 
 public class SetActivity extends Activity {
   private ActivitySetBinding setActivity;
+  // 中心服务器入口卡片，返回时需要刷新说明文字
+  private ItemTextDetailBinding centerCard;
 
   private static final ArrayAdapter<String> audioChannelAdapter = new ArrayAdapter<>(AppData.main, R.layout.item_spinner_item, new String[]{"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"});
   private static final ArrayAdapter<String> reconnectTimeAdapter = new ArrayAdapter<>(AppData.main, R.layout.item_spinner_item, new String[]{AppData.main.getString(R.string.set_no_auto_countdown), "3", "5", "10"});
@@ -105,6 +108,9 @@ public class SetActivity extends Activity {
     setActivity.setOther.addView(PublicTools.createSwitchCard(this, getString(R.string.set_connect_usb), getString(R.string.set_connect_usb_detail), AppData.setting.getShowConnectUSB(), isChecked -> AppData.setting.setShowConnectUSB(isChecked)).getRoot());
     setActivity.setOther.addView(PublicTools.createSpinnerCard(this, getString(R.string.set_auto_countdown), getString(R.string.set_auto_countdown_detail), AppData.setting.getCountdownTime(), reconnectTimeAdapter, str -> AppData.setting.setCountdownTime(str)).getRoot());
     setActivity.setOther.addView(PublicTools.createTextCardDetail(this, getString(R.string.set_app_monitor), getString(R.string.set_app_monitor_detail), () -> startActivity(new Intent(this, MonitorActivity.class))).getRoot());
+    // 中心服务器
+    centerCard = PublicTools.createTextCardDetail(this, getString(R.string.set_other_center), getCenterDetail(), () -> startActivity(new Intent(this, CenterActivity.class)));
+    setActivity.setOther.addView(centerCard.getRoot());
     setActivity.setOther.addView(PublicTools.createTextCard(this, getString(R.string.set_create_startup_shortcut), () -> ShortcutHelper.addShortcut(AppData.main, StartDeviceActivity.class, getString(R.string.tip_default_device), R.drawable.phones, null)).getRoot());
     setActivity.setOther.addView(PublicTools.createTextCard(this, getString(R.string.set_other_log), () -> startActivity(new Intent(this, LogActivity.class))).getRoot());
     setActivity.setOther.addView(PublicTools.createTextCard(this, getString(R.string.set_about_ip), () -> startActivity(new Intent(this, IpActivity.class))).getRoot());
@@ -135,5 +141,17 @@ public class SetActivity extends Activity {
   // 设置按钮监听
   private void setButtonListener() {
     setActivity.backButton.setOnClickListener(v -> finish());
+  }
+
+  // 中心服务器当前配置说明
+  private String getCenterDetail() {
+    String address = AppData.setting.getCenterAddress();
+    return address.isEmpty() ? getString(R.string.set_other_center_detail_off) : getString(R.string.set_other_center_detail_on, address);
+  }
+
+  @Override
+  protected void onResume() {
+    super.onResume();
+    if (centerCard != null) centerCard.itemDetail.setText(getCenterDetail());
   }
 }

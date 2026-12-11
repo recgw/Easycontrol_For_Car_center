@@ -220,4 +220,23 @@
   <string name="start_display_mirroring">Display mirroring</string>
   <string name="start_application_transfer">Application transfer</string>
 
+  <!-- 中心服务器 -->
+  <string name="center_title">Center server</string>
+  <string name="center_address">Center address</string>
+  <string name="center_address_hint">http://192.168.1.2:8866/api/</string>
+  <string name="center_name">User name</string>
+  <string name="center_name_hint">Letters or digits, devices with the same account can see each other</string>
+  <string name="center_password">Password</string>
+  <string name="center_password_hint">Leave empty to keep unchanged</string>
+  <string name="center_adb_port">Local ADB port</string>
+  <string name="center_adb_port_hint">Leave empty to not report as a controlled device</string>
+  <string name="center_hint">The center server discovers online devices automatically: devices with the same account appear in the list, and are hidden after going offline.\nIf this device should be controlled by others, fill in the local ADB port (usually 5555) and enable network ADB debugging.\nSave with all fields empty to disable the center server and remove discovered center devices.</string>
+  <string name="center_button">Save and check</string>
+  <string name="center_config_error">Invalid configuration, please check the input</string>
+  <string name="center_check_success">Center server check succeeded</string>
+  <string name="center_network_error">Center server response error (%1$d)</string>
+  <string name="set_other_center">Center server</string>
+  <string name="set_other_center_detail_off">Disabled, tap to configure</string>
+  <string name="set_other_center_detail_on">Current: %1$s</string>
+
 </resources>

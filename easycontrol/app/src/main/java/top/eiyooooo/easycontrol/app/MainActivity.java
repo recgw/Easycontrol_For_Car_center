@@ -21,6 +21,8 @@ import top.eiyooooo.easycontrol.app.databinding.ActivityMainBinding;
 import top.eiyooooo.easycontrol.app.databinding.ItemRequestPermissionBinding;
 import top.eiyooooo.easycontrol.app.entity.AppData;
 import top.eiyooooo.easycontrol.app.entity.Device;
+import top.eiyooooo.easycontrol.app.helper.CenterAlarm;
+import top.eiyooooo.easycontrol.app.helper.CenterHelper;
 import top.eiyooooo.easycontrol.app.helper.DeviceListAdapter;
 import top.eiyooooo.easycontrol.app.helper.PublicTools;
 import top.eiyooooo.easycontrol.app.helper.ConnectHelper;
@@ -52,6 +54,11 @@ public class MainActivity extends Activity {
     deviceListAdapter = new DeviceListAdapter(this, mainActivity.devicesList);
     mainActivity.devicesList.setAdapter(deviceListAdapter);
     AppData.myBroadcastReceiver.setDeviceListAdapter(deviceListAdapter);
+    // 中心服务器：设置列表适配器并开始轮询
+    CenterHelper.setDeviceListAdapter(deviceListAdapter);
+    CenterHelper.startPolling();
+    // 兜底上报闹钟：主界面退出后台后仍保持15分钟一次上报
+    CenterAlarm.sync(this);
     connectHelper = new ConnectHelper(this);
     AppData.myBroadcastReceiver.setConnectHelper(connectHelper);
     ConnectHelper.status = true;
@@ -77,6 +84,9 @@ public class MainActivity extends Activity {
     AppData.uiHandler.removeCallbacks(connectHelper.showStartDefaultUSB);
     AppData.myBroadcastReceiver.setDeviceListAdapter(null);
     AppData.myBroadcastReceiver.setConnectHelper(null);
+    // 停止中心服务器轮询
+    CenterHelper.stopPolling();
+    CenterHelper.setDeviceListAdapter(null);
     ConnectHelper.status = false;
     super.onDestroy();
   }

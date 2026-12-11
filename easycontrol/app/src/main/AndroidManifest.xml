@@ -10,6 +10,7 @@
   <uses-permission android:name="android.permission.USB_PERMISSION" /> <!-- USB -->
   <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" /> <!-- 桌面快捷方式 -->
   <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" /> <!-- 使用统计 -->
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" /> <!-- 开机后恢复中心兜底上报 -->
 
   <uses-feature android:name="android.hardware.usb.host" />
 
@@ -54,6 +55,10 @@
       android:configChanges="keyboardHidden|screenSize|orientation|uiMode"
       android:exported="false" />
     <activity
+      android:name=".CenterActivity"
+      android:configChanges="keyboardHidden|screenSize|orientation|uiMode"
+      android:exported="false" />
+    <activity
       android:name=".client.view.FullActivity"
       android:exported="false"
       android:hardwareAccelerated="true" />
@@ -65,6 +70,20 @@
       android:exported="true"
       android:hardwareAccelerated="true"
       android:theme="@style/Transparent" />
+
+    <!-- 中心上报兜底：15分钟一次，后台/进程被回收时由系统拉起 -->
+    <receiver
+      android:name=".receiver.CenterReportReceiver"
+      android:exported="false" />
+    <!-- 开机、应用更新后重新安排兜底闹钟 -->
+    <receiver
+      android:name=".receiver.CenterBootReceiver"
+      android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
 
   </application>
 

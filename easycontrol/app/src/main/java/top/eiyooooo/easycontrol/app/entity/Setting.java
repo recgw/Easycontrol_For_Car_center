@@ -323,6 +323,55 @@ public final class Setting {
     editor.apply();
   }
 
+  // 本机唯一标识，首次使用时生成（中心服务器用它区分设备）
+  public String getLocalUUID() {
+    String uuid = sharedPreferences.getString("UUID", "");
+    if (uuid.isEmpty()) {
+      uuid = java.util.UUID.randomUUID().toString();
+      editor.putString("UUID", uuid);
+      editor.apply();
+    }
+    return uuid;
+  }
+
+  public String getCenterAddress() {
+    return sharedPreferences.getString("centerAddress", "");
+  }
+
+  public void setCenterAddress(String value) {
+    editor.putString("centerAddress", value);
+    editor.apply();
+  }
+
+  public String getCenterName() {
+    return sharedPreferences.getString("centerName", "");
+  }
+
+  public void setCenterName(String value) {
+    editor.putString("centerName", value);
+    editor.apply();
+  }
+
+  // 只保存 MD5 值，不保存明文密码
+  public String getCenterPassword() {
+    return sharedPreferences.getString("centerPassword", "");
+  }
+
+  public void setCenterPassword(String value) {
+    editor.putString("centerPassword", value);
+    editor.apply();
+  }
+
+  // 本机作为被控端对外提供的ADB端口，-1表示不上报
+  public int getCenterAdbPort() {
+    return sharedPreferences.getInt("centerAdbPort", -1);
+  }
+
+  public void setCenterAdbPort(int value) {
+    editor.putInt("centerAdbPort", value);
+    editor.apply();
+  }
+
   public Setting(SharedPreferences sharedPreferences) {
     this.sharedPreferences = sharedPreferences;
     this.editor = sharedPreferences.edit();

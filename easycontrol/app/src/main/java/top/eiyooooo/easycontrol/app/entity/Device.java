@@ -3,6 +3,8 @@ package top.eiyooooo.easycontrol.app.entity;
 public class Device {
   public static final int TYPE_NORMAL = 1;
   public static final int TYPE_LINK = 2;
+  // 中心服务器下发的设备，地址由服务器维护
+  public static final int TYPE_CENTER = 3;
 
   public final String uuid;
   public final int type;
@@ -162,6 +164,10 @@ public class Device {
 
   public boolean isLinkDevice() {
     return type == TYPE_LINK;
+  }
+
+  public boolean isCenterDevice() {
+    return type == TYPE_CENTER;
   }
 
 }

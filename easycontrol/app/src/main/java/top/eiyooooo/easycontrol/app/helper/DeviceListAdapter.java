@@ -6,6 +6,7 @@ import android.app.Dialog;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.hardware.usb.UsbDevice;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -90,7 +91,7 @@ public class DeviceListAdapter extends BaseExpandableListAdapter {
     }
     // 获取设备
     Device device = devicesList.get(groupPosition);
-    if (device.connection == -1) checkConnection(device);
+    if (device.connection == -1) checkConnection(device, false);
     setView(convertView, device, isExpanded, groupPosition);
     return convertView;
   }
@@ -119,21 +120,36 @@ public class DeviceListAdapter extends BaseExpandableListAdapter {
     // 设置展开图标
     devicesItemBinding.deviceExpand.setRotation(isExpanded ? 270 : 180);
     // 设置卡片值
-    if (device.isLinkDevice()) {
-      if (device.connection == 1)
-        devicesItemBinding.deviceIcon.setImageResource(R.drawable.link_can_connect);
-      else if (device.connection == 0)
-        devicesItemBinding.deviceIcon.setImageResource(R.drawable.link_checking_connection);
+    if (device.isCenterDevice()) {
+      // 中心设备使用云图标，颜色区分连接状态
+      devicesItemBinding.deviceIcon.setImageResource(R.drawable.cloud);
+      int colorRes = device.connection == 0 ? R.color.onCardBackgroundSecond : device.connection == 2 ? R.color.alert : R.color.onCardBackground;
+      devicesItemBinding.deviceIcon.setImageTintList(ColorStateList.valueOf(AppData.main.getResources().getColor(colorRes)));
+    } else {
+      // 复用View时恢复默认着色
+      devicesItemBinding.deviceIcon.setImageTintList(ColorStateList.valueOf(AppData.main.getResources().getColor(R.color.onCardBackground)));
+      if (device.isLinkDevice()) {
+        if (device.connection == 1)
+          devicesItemBinding.deviceIcon.setImageResource(R.drawable.link_can_connect);
+        else if (device.connection == 0)
+          devicesItemBinding.deviceIcon.setImageResource(R.drawable.link_checking_connection);
+        else
+          devicesItemBinding.deviceIcon.setImageResource(R.drawable.link_can_not_connect);
+      } else if (device.connection == 0)
+        devicesItemBinding.deviceIcon.setImageResource(R.drawable.wifi_checking_connection);
+      else if (device.connection == 1)
+        devicesItemBinding.deviceIcon.setImageResource(R.drawable.wifi_can_connect);
       else
-        devicesItemBinding.deviceIcon.setImageResource(R.drawable.link_can_not_connect);
+        devicesItemBinding.deviceIcon.setImageResource(R.drawable.wifi_can_not_connect);
     }
-    else if (device.connection == 0)
-      devicesItemBinding.deviceIcon.setImageResource(R.drawable.wifi_checking_connection);
-    else if (device.connection == 1)
-      devicesItemBinding.deviceIcon.setImageResource(R.drawable.wifi_can_connect);
-    else
-      devicesItemBinding.deviceIcon.setImageResource(R.drawable.wifi_can_not_connect);
     devicesItemBinding.deviceName.setText(device.name);
+    // 中心设备的IP由中心服务下发，展示出来便于排查网络问题
+    if (device.isCenterDevice() && device.address != null && !device.address.isEmpty()) {
+      devicesItemBinding.deviceAddress.setText(device.address);
+      devicesItemBinding.deviceAddress.setVisibility(View.VISIBLE);
+    } else {
+      devicesItemBinding.deviceAddress.setVisibility(View.GONE);
+    }
     // 单击事件
     devicesItemBinding.getRoot().setOnClickListener(v -> {
       if (expandableListView.isGroupExpanded(groupPosition))
@@ -175,7 +191,19 @@ public class DeviceListAdapter extends BaseExpandableListAdapter {
   private final Object checkingConnection = new Object();
   private Thread checkingConnectionThread;
   public ExecutorService checkConnectionExecutor;
-  private void checkConnection(Device device) {
+  // 连接失败记录，用于失败退避，避免对不可达设备反复发起连接
+  private static final HashMap<String, Long> lastConnectFailTime = new HashMap<>();
+  private static final long CONNECT_FAIL_BACKOFF = 10000;
+
+  private void checkConnection(Device device, boolean force) {
+    // 10秒内刚失败过，直接标记为不可连接，不再发起连接
+    if (!force) {
+      Long lastFail = lastConnectFailTime.get(device.uuid);
+      if (lastFail != null && System.currentTimeMillis() - lastFail < CONNECT_FAIL_BACKOFF) {
+        device.connection = 2;
+        return;
+      }
+    }
     device.connection = 0;
 
     if (checkConnectionExecutor != null && checkConnectionExecutor.isShutdown() && checkingConnectionThread != null) {
@@ -212,7 +240,14 @@ public class DeviceListAdapter extends BaseExpandableListAdapter {
 
     checkConnectionExecutor.execute(() -> {
       try {
-        if (!Adb.adbMap.containsKey(device.uuid)) {
+        // 复用前先检查缓存连接是否真的活着：socket假死时线程不会退出，直接复用会误判为可连接
+        Adb cachedAdb = Adb.adbMap.get(device.uuid);
+        if (cachedAdb != null && !cachedAdb.isAlive()) {
+          cachedAdb.close();
+          Adb.adbMap.remove(device.uuid);
+          cachedAdb = null;
+        }
+        if (cachedAdb == null) {
           if (device.isLinkDevice()) {
             Adb adb = new Adb(device.uuid, linkDevices.get(device.uuid), AppData.keyPair);
             Adb.adbMap.put(device.uuid, adb);
@@ -223,6 +258,7 @@ public class DeviceListAdapter extends BaseExpandableListAdapter {
             Adb.adbMap.put(device.uuid, adb);
           }
         }
+        lastConnectFailTime.remove(device.uuid);
         synchronized (checkingConnection) {
           checkingConnection.wait();
         }
@@ -236,6 +272,7 @@ public class DeviceListAdapter extends BaseExpandableListAdapter {
         }
       } catch (Exception e) {
         device.connection = 2;
+        lastConnectFailTime.put(device.uuid, System.currentTimeMillis());
         L.log(device.uuid, e);
         for (Device d : devicesList) {
           if (d.uuid.equals(device.uuid)) {
@@ -302,6 +339,8 @@ public class DeviceListAdapter extends BaseExpandableListAdapter {
     for (Device device : rawDevices) {
       if (device.isLinkDevice() && linkDevices.containsKey(device.uuid)) tmp1.add(device);
       else if (device.isNormalDevice()) tmp2.add(device);
+      // 中心设备始终展示，离线时由云图标颜色区分，避免待机后从列表消失
+      else if (device.isCenterDevice()) tmp2.add(device);
     }
     devicesList.clear();
     devicesList.addAll(tmp1);

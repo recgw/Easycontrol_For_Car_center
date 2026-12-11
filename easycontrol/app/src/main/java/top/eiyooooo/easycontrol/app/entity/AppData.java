@@ -62,7 +62,14 @@ public class AppData {
     activity = m;
     uiHandler = new Handler(m.getMainLooper());
     if (main != null) return;
-    main = m.getApplicationContext();
+    initContext(m.getApplicationContext());
+    getRealScreenSize(m);
+  }
+
+  // 只依赖Context的初始化：供后台组件（如定时上报的广播）在进程被重新拉起时使用
+  public static void initContext(Context context) {
+    if (main != null) return;
+    main = context.getApplicationContext();
     dbHelper = new DbHelper(main);
     clipBoard = (ClipboardManager) main.getSystemService(Context.CLIPBOARD_SERVICE);
     wifiManager = (WifiManager) main.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
@@ -72,12 +79,12 @@ public class AppData {
     uiModeManager = (UiModeManager) main.getSystemService(Context.UI_MODE_SERVICE);
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
       usageStatsManager = (UsageStatsManager) main.getSystemService(Context.USAGE_STATS_SERVICE);
-      uiHandler.postDelayed(() -> EventMonitor.monitorEventsList = dbHelper.getAllMonitorEvents(), 1000);
+      if (uiHandler != null)
+        uiHandler.postDelayed(() -> EventMonitor.monitorEventsList = dbHelper.getAllMonitorEvents(), 1000);
     }
     nightMode = uiModeManager.getNightMode();
     myBroadcastReceiver.register(main);
     myBroadcastReceiver.checkConnectedUsb(main);
-    getRealScreenSize(m);
     setting = new Setting(main.getSharedPreferences("setting", Context.MODE_PRIVATE));
     // 读取密钥文件
     try {

@@ -62,30 +62,40 @@ public class Adb {
   }
 
   private void connect(AdbKeyPair keyPair) throws Exception {
-    // 连接ADB并认证
-    channel.write(AdbProtocol.generateConnect());
-    AdbProtocol.AdbMessage message = AdbProtocol.AdbMessage.parseAdbMessage(channel);
-    if (message.command == AdbProtocol.CMD_AUTH) {
-      channel.write(AdbProtocol.generateAuth(AdbProtocol.AUTH_TYPE_SIGNATURE, keyPair.signPayload(message.payload)));
-      message = AdbProtocol.AdbMessage.parseAdbMessage(channel);
+    try {
+      // 连接ADB并认证
+      channel.write(AdbProtocol.generateConnect());
+      AdbProtocol.AdbMessage message = AdbProtocol.AdbMessage.parseAdbMessage(channel);
       if (message.command == AdbProtocol.CMD_AUTH) {
-        channel.write(AdbProtocol.generateAuth(AdbProtocol.AUTH_TYPE_RSA_PUBLIC, keyPair.publicKeyBytes));
+        channel.write(AdbProtocol.generateAuth(AdbProtocol.AUTH_TYPE_SIGNATURE, keyPair.signPayload(message.payload)));
         message = AdbProtocol.AdbMessage.parseAdbMessage(channel);
+        if (message.command == AdbProtocol.CMD_AUTH) {
+          channel.write(AdbProtocol.generateAuth(AdbProtocol.AUTH_TYPE_RSA_PUBLIC, keyPair.publicKeyBytes));
+          message = AdbProtocol.AdbMessage.parseAdbMessage(channel);
+        }
       }
-    }
-    if (message.command != AdbProtocol.CMD_CNXN) {
+      if (message.command != AdbProtocol.CMD_CNXN) throw new Exception("ADB connect error");
+      MAX_DATA = message.arg1;
+      if (uuid == null) {
+        channel.close();
+        return;
+      }
+      // 握手完成，取消读超时，后续由业务层自行管理
+      if (channel instanceof TcpChannel) ((TcpChannel) channel).setSoTimeout(0);
+      // 启动后台进程
+      handleInThread.setPriority(Thread.MAX_PRIORITY);
+      handleInThread.start();
+      handleOutThread.start();
+    } catch (Exception e) {
+      // 超时或认证失败时必须释放socket，否则句柄堆积会导致adbd拒绝后续所有连接
       channel.close();
-      throw new Exception("ADB connect error");
+      throw e;
     }
-    MAX_DATA = message.arg1;
-    if (uuid == null) {
-      channel.close();
-      return;
-    }
-    // 启动后台进程
-    handleInThread.setPriority(Thread.MAX_PRIORITY);
-    handleInThread.start();
-    handleOutThread.start();
+  }
+
+  // 连接是否仍然可用（线程存活且未被关闭）
+  public boolean isAlive() {
+    return !closing && handleInThread.isAlive() && handleOutThread.isAlive();
   }
 
   public final void startServer() {

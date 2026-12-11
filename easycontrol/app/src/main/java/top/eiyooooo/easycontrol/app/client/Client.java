@@ -139,7 +139,13 @@ public class Client {
 
   // 连接ADB
   private static Adb connectADB(Device device, UsbDevice usbDevice) throws Exception {
-    if (Adb.adbMap.containsKey(device.uuid)) return Adb.adbMap.get(device.uuid);
+    Adb cached = Adb.adbMap.get(device.uuid);
+    if (cached != null) {
+      // 缓存连接可能已随手机待机失效，直接复用会一直卡在超时上
+      if (cached.isAlive()) return cached;
+      cached.close();
+      Adb.adbMap.remove(device.uuid);
+    }
     Adb adb;
     if (usbDevice == null) adb = new Adb(device.uuid, device.address, AppData.keyPair);
     else adb = new Adb(device.uuid, usbDevice, AppData.keyPair);
@@ -431,7 +437,13 @@ public class Client {
 
   public static ArrayList<String> getAppList(Device device, UsbDevice usbDevice) {
     try {
-      if (Adb.adbMap.get(device.uuid) == null) {
+      Adb cached = Adb.adbMap.get(device.uuid);
+      if (cached != null && !cached.isAlive()) {
+        cached.close();
+        Adb.adbMap.remove(device.uuid);
+        cached = null;
+      }
+      if (cached == null) {
         if (device.isLinkDevice()) Adb.adbMap.put(device.uuid, new Adb(device.uuid, usbDevice, AppData.keyPair));
         else Adb.adbMap.put(device.uuid, new Adb(device.uuid, device.address, AppData.keyPair));
       }
